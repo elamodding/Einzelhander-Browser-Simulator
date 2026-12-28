@@ -116,10 +116,10 @@ if $NGINX && [[ -z $WEB_PORT && ! -s /etc/letsencrypt/live/$DOMAIN/fullchain.pem
 write_env() {
   # Eigene Zeilen des Betreibers bleiben stehen.
   local extra=''
-  if [[ -f $CONF/.env ]]; then extra=$(grep -vE '^(#|$|HOST=|PORT=|DATA_DIR=|BASE_URL=|LEITSTELLE_API=|LEITSTELLE_URL=)' "$CONF/.env" || true); fi
+  if [[ -f $CONF/.env ]]; then extra=$(grep -vE '^(#|$|HOST=|PORT=|DATA_DIR=|BASE_URL=|LEITSTELLE_API=|LEITSTELLE_URL=|UPDATE_DIR=)' "$CONF/.env" || true); fi
   {
     echo '# Einzelhandel-Live. Diese Zeilen schreibt der Installer, eigene Zeilen darunter bleiben erhalten.'
-    printf 'HOST=127.0.0.1\nPORT=%s\nDATA_DIR=%s\nBASE_URL=%s://%s\nLEITSTELLE_API=%s\nLEITSTELLE_URL=%s\n' "$PORT" "$DATA" "$SCHEME" "$DOMAIN" "$API" "$GAME_URL"
+    printf 'HOST=127.0.0.1\nPORT=%s\nDATA_DIR=%s\nBASE_URL=%s://%s\nLEITSTELLE_API=%s\nLEITSTELLE_URL=%s\nUPDATE_DIR=/var/lib/einzelhandel-live-update\n' "$PORT" "$DATA" "$SCHEME" "$DOMAIN" "$API" "$GAME_URL"
     echo "${extra:-TZ=Europe/Berlin}"
   } > "$CONF/.env.neu"
   chown root:einzelhandel "$CONF/.env.neu"
@@ -165,6 +165,10 @@ if ! "$CLI" healthy; then
 fi
 rm -f /etc/einzelhandel-live/.env.alt /etc/einzelhandel-live/vor-dem-update.db
 if [[ -n $OLD ]]; then ln -sfn "$OLD" "$APP/previous"; fi
+# Updates aus der Verwaltung: ein eigener Dienst, den nur eine leere Datei auslöst.
+install -m 644 "$TARGET/installer/templates/einzelhandel-live-update.path" "$TARGET/installer/templates/einzelhandel-live-update.service" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable -q --now einzelhandel-live-update.path
 printf 'DOMAIN=%q\nEMAIL=%q\nPORT=%q\nWEB_PORT=%q\nNGINX=%q\nAPI=%q\nGAME_URL=%q\n' "$DOMAIN" "$EMAIL" "$PORT" "$WEB_PORT" "$NGINX" "$API" "$GAME_URL" > "$CONF/installer.conf"
 # Die drei neuesten Versionen behalten, dazu immer die laufende und die vorherige.
 find "$APP/releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -t- -k2 -r | tail -n +4 | while read -r old; do

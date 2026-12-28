@@ -15,7 +15,7 @@ Node.js steckt im Paket. Das Spiel darf auf demselben Server wie Leitstelle-Live
 Lade die `.run`-Datei aus dem Release auf den Server und starte sie:
 
 ```bash
-sudo bash einzelhandel-live-installer-0.2.0.run --email deine@adresse.de --admin DeinName
+sudo bash einzelhandel-live-installer-0.3.0.run --email deine@adresse.de --admin DeinName
 ```
 
 Der Installer fragt nach dem Passwort für den Admin, richtet Dienst, nginx und TLS ein und sagt am Ende, wo das Spiel läuft. Läuft Leitstelle-Live auf demselben Server, schaltet er die gemeinsame Anmeldung ein.
@@ -23,7 +23,7 @@ Der Installer fragt nach dem Passwort für den Admin, richtet Dienst, nginx und 
 **Steht vor deinem Server schon ein Proxy mit TLS?** Dann bekommt das Spiel einen eigenen Port:
 
 ```bash
-sudo bash einzelhandel-live-installer-0.2.0.run --web-port 8096 --admin DeinName
+sudo bash einzelhandel-live-installer-0.3.0.run --web-port 8096 --admin DeinName
 ```
 
 Der Proxy leitet `https://einzelhandel.leitstelle-live.de` an diesen Port weiter und muss `Host` und `X-Forwarded-For` mitgeben. Gib den Port in der Firewall nur für den Proxy frei.
@@ -32,11 +32,13 @@ Alle Optionen zeigt `--help`.
 
 ## Aktualisieren
 
+Am einfachsten unter `/admin` auf der Seite „Updates“, dort lassen sich auch nächtliche Updates einschalten. Oder auf dem Server:
+
 ```bash
 sudo einzelhandel-live update
 ```
 
-Das holt die neueste Version von GitHub und spielt sie ein. Von 0.1.0 aus, oder ohne Zugang zu GitHub, startest du stattdessen die neue `.run`-Datei ohne Optionen.
+Das holt die neueste Version von GitHub und spielt sie ein. Die Seite „Updates“ gibt es ab 0.3.0. Von 0.1.0 aus, oder ohne Zugang zu GitHub, startest du stattdessen die neue `.run`-Datei ohne Optionen.
 
 Einstellungen und Spielstände bleiben. Vorher entsteht eine Sicherung. Startet die neue Version nicht, läuft danach wieder die alte mit dem Spielstand von vorher.
 
@@ -64,6 +66,8 @@ Jeden Tag entsteht eine Sicherung in `/var/lib/einzelhandel-live/sicherungen`, d
 | `/etc/einzelhandel-live` | Einstellungen |
 | `/var/lib/einzelhandel-live` | Datenbank, Sicherungen, Kartenbilder |
 | `/etc/systemd/system/einzelhandel-live.service` | Dienst |
+| `/etc/systemd/system/einzelhandel-live-update.*` | Dienst für Updates aus der Verwaltung |
+| `/var/lib/einzelhandel-live-update` | Stand des letzten Updates |
 | `/etc/nginx/sites-available/einzelhandel-live.conf` | nginx, nur für die eigene Domain |
 | `/usr/local/bin/einzelhandel-live` | Serverbefehl |
 

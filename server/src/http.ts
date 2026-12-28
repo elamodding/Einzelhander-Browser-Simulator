@@ -11,7 +11,7 @@ import { ApiError, need } from './errors.ts'
 import * as game from './game.ts'
 import { border, marketVersion, markets } from './geo.ts'
 import * as live from './live.ts'
-import { ask, updateStatus } from './lokal.ts'
+import * as updates from './updates.ts'
 import { tile } from './tiles.ts'
 
 interface Context { req: IncomingMessage; res: ServerResponse; url: URL; body: any; user: Row; token: string; ip: string; id: number; key: string }
@@ -54,9 +54,11 @@ on('GET', '/live', 'spieler', c => {
   live.connect(c.user.id, c.res)
   return c.res
 })
-on('GET', '/update', 'spieler', updateStatus)
-on('POST', '/update', 'admin', () => ask('update'))
-on('POST', '/update/suchen', 'admin', () => ask('suchen'))
+on('GET', '/update', 'spieler', updates.localStatus)
+on('GET', '/admin/updates', 'admin', updates.overview)
+on('POST', '/admin/updates', 'admin', c => updates.start(c.user))
+on('POST', '/admin/updates/suchen', 'admin', updates.search)
+on('POST', '/admin/updates/auto', 'admin', c => updates.setAuto(c.user, c.body))
 on('GET', '/ranking', 'spieler', () => game.ranking())
 on('GET', '/finances', 'spieler', c => game.finances(c.user.id))
 on('POST', '/goals/claim', 'spieler', c => game.claim(c.user.id, c.body))

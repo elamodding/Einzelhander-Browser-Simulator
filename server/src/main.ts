@@ -8,6 +8,7 @@ import { markets } from './geo.ts'
 import { server } from './http.ts'
 import { disconnectAll } from './live.ts'
 import { cleanTiles } from './tiles.ts'
+import * as updates from './updates.ts'
 
 const [command, name] = process.argv.slice(2)
 
@@ -32,7 +33,7 @@ try {
   else if (command) throw new Error(`Unbekannter Befehl: ${command}. Es gibt create-admin NAME, make-admin NAME, has-admin und backup.`)
   else {
     game.start()
-    const hourly = () => { try { game.cleanup(); admin.dailyBackup() } catch (e) { console.error('Aufräumen:', e) } void cleanTiles() }
+    const hourly = () => { try { game.cleanup(); admin.dailyBackup() } catch (e) { console.error('Aufräumen:', e) } void cleanTiles(); void updates.hourly().catch(e => console.error('Updates:', e)) }
     hourly()
     setInterval(hourly, 3_600_000).unref()
     server.listen(config.port, config.host, () => console.log(`Einzelhandel-Live ${config.version} läuft auf http://${config.host}:${config.port} mit ${markets.size} Märkten`))

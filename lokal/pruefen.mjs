@@ -77,18 +77,18 @@ try {
   console.log('ok  zweiter Start öffnet nur den Browser')
 
   latest = '99.0.0'
-  await api('POST', '/update/suchen')
+  await api('POST', '/admin/updates/suchen')
   await until('Update gefunden', async () => (await api('GET', '/update')).neu === '99.0.0')
-  await api('POST', '/update')
+  await api('POST', '/admin/updates')
   await until('Update läuft', async () => (await api('GET', '/health')).version === '99.0.0')
   assert.equal((await api('GET', '/state')).warehouses.length, 1)
   await until('Startdatei zeigt auf das Update', () => readFileSync(join(root, 'aktuell.txt'), 'utf8').trim() === '99.0.0')
   await wait(3000)
 
   latest = '99.1.0'
-  await api('POST', '/update/suchen')
+  await api('POST', '/admin/updates/suchen')
   await until('Kaputtes Update gefunden', async () => (await api('GET', '/update')).neu === '99.1.0')
-  await api('POST', '/update')
+  await api('POST', '/admin/updates')
   await until('Zurück zur alten Version', async () => /startet auf diesem Rechner nicht/.test((await api('GET', '/update')).fehler))
   assert.equal((await api('GET', '/health')).version, '99.0.0')
   assert.equal((await api('GET', '/state')).warehouses.length, 1)

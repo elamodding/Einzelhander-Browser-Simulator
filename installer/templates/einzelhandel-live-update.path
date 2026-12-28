@@ -1,0 +1,9 @@
+[Unit]
+Description=Einzelhandel-Live: Update aus der Verwaltung
+
+[Path]
+# Die Datei hat keinen Inhalt. Sie kann nur das Update auf die neueste veröffentlichte Version auslösen.
+PathExists=/var/lib/einzelhandel-live/update-auftrag
+
+[Install]
+WantedBy=multi-user.target

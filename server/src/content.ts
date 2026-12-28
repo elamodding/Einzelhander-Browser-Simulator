@@ -16,7 +16,7 @@ export interface Depot { id: string; name: string; lat: number; lon: number; war
 export interface Season { id: string; name: string; von: string; bis: string; faktor: number; waren: string[] }
 export interface Settings {
   registrierungOffen: boolean; startguthaben: number; fahrtfaktor: number; baufaktor: number; auftragSekunden: number; auftraegeGrund: number; auftraegeMax: number
-  lohnfaktor: number; verkaufsfaktor: number; epfaktor: number; wartung: boolean; wartungText: string; impressumUrl: string; datenschutzUrl: string
+  lohnfaktor: number; verkaufsfaktor: number; epfaktor: number; wartung: boolean; wartungText: string; impressumUrl: string; datenschutzUrl: string; autoUpdate: boolean
 }
 export interface Content { waren: Good[]; fahrzeuge: TruckType[]; auftraege: Template[]; grosslager: Depot[]; saison: Season[]; einstellungen: Settings }
 
@@ -96,7 +96,7 @@ export const FIELDS: Record<keyof Content, Field[]> = {
   saison: [text('name', 'Name'), text('von', 'Von (MM-TT)'), text('bis', 'Bis (MM-TT)'), n('faktor', 'Absatzfaktor', .1, 10), goods],
   einstellungen: [{ key: 'registrierungOffen', label: 'Registrierung offen', type: 'bool' }, n('startguthaben', 'Startguthaben (€)', 0, 1e9, true), n('fahrtfaktor', 'Fahrten so oft schneller als echt', .1, 100), n('baufaktor', 'Bauzeiten (kleiner = schneller)', .01, 100),
     n('auftragSekunden', 'Sekunden zwischen Aufträgen', 5, 3600, true), n('auftraegeGrund', 'Offene Aufträge ohne Märkte', 1, 100, true), n('auftraegeMax', 'Offene Aufträge höchstens', 1, 200, true), n('lohnfaktor', 'Faktor Vergütung', 0, 100),
-    n('verkaufsfaktor', 'Faktor Marktumsatz', 0, 100), n('epfaktor', 'Faktor Erfahrung', 0, 100), { key: 'wartung', label: 'Wartungsmodus (nur das Team kommt hinein)', type: 'bool' }, { key: 'wartungText', label: 'Text im Wartungsmodus', type: 'long' },
+    n('verkaufsfaktor', 'Faktor Marktumsatz', 0, 100), n('epfaktor', 'Faktor Erfahrung', 0, 100), { key: 'autoUpdate', label: 'Updates nachts von selbst einspielen (nur Server)', type: 'bool' }, { key: 'wartung', label: 'Wartungsmodus (nur das Team kommt hinein)', type: 'bool' }, { key: 'wartungText', label: 'Text im Wartungsmodus', type: 'long' },
     { key: 'impressumUrl', label: 'Adresse Impressum', type: 'url' }, { key: 'datenschutzUrl', label: 'Adresse Datenschutz', type: 'url' }],
 }
 export const defaults: Content = JSON.parse(readFileSync(join(config.root, 'data/inhalte.json'), 'utf8'))

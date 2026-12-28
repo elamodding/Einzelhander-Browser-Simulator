@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.3.0
+
+- Neue Seite „Updates“ in der Verwaltung: Neuerungen ansehen und mit einem Klick einspielen, auch auf dem Server
+- Auf Wunsch kommen neue Versionen nachts von selbst
+- Spieler bekommen vor dem Neustart eine Durchsage, offene Seiten laden danach selbst neu
+
 ## 0.2.0
 
 - Das Spiel lässt sich auf dem eigenen Rechner installieren: Windows, macOS und Linux, ohne Administratorrechte und ohne Passwort

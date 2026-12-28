@@ -1,0 +1,9 @@
+[Unit]
+Description=Einzelhandel-Live: neueste Version einspielen
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/einzelhandel-live update
+TimeoutStartSec=30min
+Nice=10

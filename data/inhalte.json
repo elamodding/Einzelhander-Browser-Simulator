@@ -82,6 +82,7 @@
     "verkaufsfaktor": 1,
     "epfaktor": 1,
     "wartung": false,
+    "autoUpdate": false,
     "wartungText": "Wir räumen gerade die Regale ein. Gleich geht es weiter.",
     "impressumUrl": "",
     "datenschutzUrl": ""

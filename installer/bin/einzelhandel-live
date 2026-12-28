@@ -5,6 +5,7 @@ APP=/opt/einzelhandel-live
 CONF=/etc/einzelhandel-live
 DATA=/var/lib/einzelhandel-live
 UNIT=einzelhandel-live
+REPORT=/var/lib/einzelhandel-live-update
 
 die() { echo "FEHLER: $*" >&2; exit 1; }
 root() { [[ $EUID == 0 ]] || die "Dieser Befehl braucht root. Nutze sudo."; }
@@ -26,6 +27,12 @@ healthy() {
     sleep 1
   done
   return 1
+}
+report() { # Stand des Updates für die Verwaltung. Der Ordner gehört root, das Spiel liest nur.
+  install -d -m 755 "$REPORT"
+  printf '{"stand":"%s","schritt":"%s","ziel":"%s","zeit":%s000}\n' "$1" "$step" "$new" "$(date +%s)" > "$REPORT/stand.neu"
+  chmod 644 "$REPORT/stand.neu"
+  mv "$REPORT/stand.neu" "$REPORT/stand.json"
 }
 put_back() { # Datenbank durch eine Sicherung ersetzen. Der Dienst muss dabei stehen.
   install -o einzelhandel -g einzelhandel -m 600 "$1" "$DATA/einzelhandel.db.neu"
@@ -88,20 +95,28 @@ case $command in
   healthy) healthy ;;                 # nur für den Installer
   update)
     root
-    url=${EH_UPDATE_URL:-https://github.com/elamodding/Einzelhander-Browser-Simulator/releases}
-    now=$(cat "$APP/current/VERSION")
+    # Auftrag aus der Verwaltung zuerst wegräumen, sonst löst er den Dienst gleich noch einmal aus.
+    rm -f /var/lib/einzelhandel-live/update-auftrag
+    url=${EH_UPDATE_URL:-$(sed -n 's/^UPDATE_URL=//p' "$CONF/.env")}
+    url=${url:-https://github.com/elamodding/Einzelhander-Browser-Simulator/releases}
+    now=$(cat "$APP/current/VERSION") new='' step=laden work=$(mktemp -d)
+    trap 'code=$?; rm -rf "${work:?}"; if ((code)); then report fehler; fi' EXIT
+    report laeuft
     new=$(curl -fsSL --max-time 30 "$url/latest/download/einzelhandel-live-version.txt") || die "GitHub ist nicht erreichbar."
     [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Unerwartete Antwort von GitHub."
-    if [[ $new == "$now" || $(printf '%s\n' "$now" "$new" | sort -V | tail -1) == "$now" ]]; then echo "Version $now ist die neueste."; exit 0; fi
+    if [[ $new == "$now" || $(printf '%s\n' "$now" "$new" | sort -V | tail -1) == "$now" ]]; then new=$now; report fertig; echo "Version $now ist die neueste."; exit 0; fi
     suffix=''; if [[ $(cat "$APP/current/ARCH") == arm64 ]]; then suffix=-arm64; fi
     file=einzelhandel-live-installer-$new$suffix.run
-    work=$(mktemp -d); trap 'rm -rf "${work:?}"' EXIT
     echo "Version $new wird geladen …"
-    curl -fsSL --retry 3 -o "$work/$file" "$url/download/v$new/$file"
+    curl -fsSL --retry 3 --max-time 900 -o "$work/$file" "$url/download/v$new/$file"
     curl -fsSL --retry 3 -o "$work/$file.sha256" "$url/download/v$new/$file.sha256"
     (cd "$work" && sha256sum -c --status "$file.sha256") || die "Der Download ist beschädigt. Versuche es noch einmal."
     # Einstellungen, Sicherung und Rückweg bei einem Fehler übernimmt der Installer.
-    bash "$work/$file"; exit ;;
+    step=einspielen
+    report laeuft
+    bash "$work/$file"
+    report fertig
+    exit ;;
   rollback)
     root
     [[ -L $APP/previous && -d $APP/previous ]] || die "Es gibt keine vorherige Version."
@@ -120,14 +135,15 @@ case $command in
   uninstall)
     root
     [[ -z $name || $name == --purge ]] || die "Unbekannte Option: $name"
+    systemctl disable --now "$UNIT-update.path" 2> /dev/null || true
     systemctl disable --now "$UNIT" || true
-    rm -f /etc/systemd/system/einzelhandel-live.service
+    rm -f /etc/systemd/system/einzelhandel-live.service /etc/systemd/system/einzelhandel-live-update.path /etc/systemd/system/einzelhandel-live-update.service
     systemctl daemon-reload
     if [[ -e /etc/nginx/sites-available/einzelhandel-live.conf ]]; then
       rm -f /etc/nginx/sites-enabled/einzelhandel-live.conf /etc/nginx/sites-available/einzelhandel-live.conf
       if nginx -t 2> /dev/null; then systemctl reload nginx; fi
     fi
-    rm -rf /opt/einzelhandel-live /var/www/einzelhandel-live-acme
+    rm -rf /opt/einzelhandel-live /var/www/einzelhandel-live-acme /var/lib/einzelhandel-live-update
     if [[ $name == --purge ]]; then
       rm -rf /var/lib/einzelhandel-live /etc/einzelhandel-live
       userdel einzelhandel 2> /dev/null || true

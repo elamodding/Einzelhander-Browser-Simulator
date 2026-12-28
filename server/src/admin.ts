@@ -10,7 +10,7 @@ import * as game from './game.ts'
 import { inSaxony, loadMarkets, markets, roadDistance, type Market } from './geo.ts'
 import { broadcast, changed, disconnect, online } from './live.ts'
 
-const audit = (admin: Row, action: string, detail = '') => run('INSERT INTO audit(at, user_name, action, detail) VALUES (?, ?, ?, ?)', Date.now(), admin.name, action, detail.slice(0, 500))
+export const audit = (admin: Row, action: string, detail = '') => run('INSERT INTO audit(at, user_name, action, detail) VALUES (?, ?, ?, ?)', Date.now(), admin.name, action, detail.slice(0, 500))
 const text = (v: unknown, max: number, message: string) => { need(typeof v === 'string' && v.trim() && v.length <= max, message); return v.trim() }
 
 export function dashboard() {

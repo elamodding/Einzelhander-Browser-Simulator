@@ -10,7 +10,7 @@ async function search() {
   searching.value = true
   try {
     const asked = Date.now()
-    await request('POST', '/update/suchen')
+    await request('POST', '/admin/updates/suchen')
     for (let i = 0; i < 20; i++) {
       await new Promise(done => setTimeout(done, 800))
       const s = await request('GET', '/update')

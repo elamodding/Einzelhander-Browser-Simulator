@@ -57,6 +57,7 @@ content() { # Was in jedem Paket steckt
 }
 finish() { (cd dist && sha256sum "$1" > "$1.sha256"); echo "Fertig: dist/$1 ($(du -h "dist/$1" | cut -f1))"; }
 echo "$VERSION" > dist/einzelhandel-live-version.txt
+cp CHANGELOG.md dist/einzelhandel-live-aenderungen.md
 
 if $LOCAL; then
   echo "==> [3/4] Pakete für den eigenen Rechner"

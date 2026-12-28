@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Skripte prüfen
-        run: shellcheck build-release.sh installer/install.sh installer/run-header.sh installer/bin/einzelhandel-live lokal/installieren.sh
+        run: shellcheck build-release.sh installer/install.sh installer/run-header.sh installer/bin/einzelhandel-live lokal/installieren.sh installer/pruefen.sh
       - name: Tests und Installer
         run: ./build-release.sh --lokal
       - uses: actions/upload-artifact@v4
@@ -35,3 +35,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: installer, path: dist }
       - run: node lokal/pruefen.mjs dist
+  server:
+    # Installer, Update aus der Verwaltung und ein kaputtes Update mit echtem systemd und nginx
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installer, path: dist }
+      - run: sudo bash installer/pruefen.sh dist

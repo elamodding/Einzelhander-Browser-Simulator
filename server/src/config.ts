@@ -18,6 +18,9 @@ export const config = {
   leitstelleUrl: (env.LEITSTELLE_URL ?? 'https://leitstelle-live.de').replace(/\/$/, ''),
   /** Läuft das Spiel auf dem eigenen Rechner, steht hier die Kennung der Installation (setzt lokal/start.mjs). */
   lokal: env.LOKAL ?? '',
+  /** Hier meldet der Updatedienst des Servers seinen Stand. Leer, wenn das Spiel nicht mit dem Installer eingerichtet ist. */
+  updateDir: env.UPDATE_DIR ?? '',
+  updateUrl: (env.UPDATE_URL || env.EH_UPDATE_URL || 'https://github.com/elamodding/Einzelhander-Browser-Simulator/releases').replace(/\/$/, ''),
   /** Weitere erlaubte Herkunft, nur für die Entwicklung mit Vite. */
   devOrigin: env.DEV_ORIGIN ?? '',
 }

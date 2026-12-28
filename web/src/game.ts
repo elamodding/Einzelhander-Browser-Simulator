@@ -73,14 +73,20 @@ export async function act<T = any>(method: string, path: string, body?: unknown)
   }
 }
 export const leaveReason = ref('')
-let source: EventSource | null = null
+let source: EventSource | null = null, running = ''
+/** Nach einem Update passt die offene Seite nicht mehr zum Server, dann lädt sie neu. */
+async function checkVersion() {
+  const { version } = await request<{ version: string }>('GET', '/health').catch(() => ({ version: running }))
+  if (running && version !== running) location.reload()
+  running = version
+}
 export function leave(reason: string) { source?.close(); source = null; state.value = null; windowOpen.value = null; leaveReason.value = reason }
 export async function enter() {
   catalog.value = await request<Catalog>('GET', '/catalog')
   await refresh()
   source?.close()
   source = new EventSource('/api/v1/live')
-  source.onopen = () => { connected.value = true }
+  source.onopen = () => { connected.value = true; void checkVersion() }
   source.onerror = () => { connected.value = false; if (source?.readyState === EventSource.CLOSED) setTimeout(() => { if (state.value) void enter().catch(() => undefined) }, 5000) }
   source.addEventListener('change', () => void refresh())
   source.addEventListener('content', async () => { catalog.value = await request<Catalog>('GET', '/catalog'); await refresh() })

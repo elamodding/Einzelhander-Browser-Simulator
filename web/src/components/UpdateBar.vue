@@ -21,7 +21,7 @@ async function look() {
 async function start() {
   busy.value = true
   shown = ''
-  try { await request('POST', '/update') } catch (e) { busy.value = false; toast('schlecht', (e as Error).message) }
+  try { await request('POST', '/admin/updates') } catch (e) { busy.value = false; toast('schlecht', (e as Error).message) }
   void look()
 }
 onMounted(look)
