@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Verwaltung von Einzelhandel-Live auf dem Server. Fasst nur eigene Dateien an.
+set -euo pipefail
+APP=/opt/einzelhandel-live
+CONF=/etc/einzelhandel-live
+DATA=/var/lib/einzelhandel-live
+UNIT=einzelhandel-live
+
+die() { echo "FEHLER: $*" >&2; exit 1; }
+root() { [[ $EUID == 0 ]] || die "Dieser Befehl braucht root. Nutze sudo."; }
+port() { sed -n 's/^PORT=//p' "$CONF/.env"; }
+node() {
+  (
+    set -a
+    # shellcheck disable=SC1091
+    . "$CONF/.env"
+    set +a
+    cd "$DATA"
+    exec runuser -u einzelhandel -- "$APP/current/bin/node" --disable-warning=ExperimentalWarning "$APP/current/server/src/main.ts" "$@"
+  )
+}
+healthy() {
+  local i
+  for ((i = 0; i < 30; i++)); do
+    curl -fsS --noproxy '*' --max-time 3 "http://127.0.0.1:$(port)/api/v1/health" > /dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+put_back() { # Datenbank durch eine Sicherung ersetzen. Der Dienst muss dabei stehen.
+  install -o einzelhandel -g einzelhandel -m 600 "$1" "$DATA/einzelhandel.db.neu"
+  rm -f /var/lib/einzelhandel-live/einzelhandel.db-wal /var/lib/einzelhandel-live/einzelhandel.db-shm
+  mv "$DATA/einzelhandel.db.neu" "$DATA/einzelhandel.db"
+}
+usage() {
+  cat <<'T'
+einzelhandel-live BEFEHL
+  status               Version, Dienst und Erreichbarkeit
+  logs                 Meldungen des Servers mitlesen
+  restart              Dienst neu starten
+  backup               Sicherung anlegen
+  backups              Sicherungen anzeigen
+  restore NAME         Sicherung zurückspielen. Der jetzige Stand wird vorher gesichert.
+  create-admin NAME    Admin mit eigenem Passwort anlegen oder sein Passwort neu setzen
+  make-admin NAME      Vorhandenen Spieler zum Admin machen, z. B. ein Leitstelle-Live-Konto
+  rollback             Zur vorher installierten Version zurück
+  uninstall [--purge]  Entfernen. Spielstände bleiben, außer mit --purge.
+T
+}
+
+command=${1:-}
+name=${2:-}
+case $command in
+  status)
+    echo "Version:  $(cat "$APP/current/VERSION")"
+    echo "Dienst:   $(systemctl is-active "$UNIT" || true)"
+    if curl -fsS --noproxy '*' --max-time 3 "http://127.0.0.1:$(port)/api/v1/health" > /dev/null 2>&1; then echo "Spiel:    antwortet auf Port $(port)"; else echo "Spiel:    antwortet nicht"; exit 1; fi ;;
+  logs) exec journalctl -u "$UNIT" -n 100 -f ;;
+  restart) root; systemctl restart "$UNIT"; healthy || die "Das Spiel antwortet nicht. Siehe: einzelhandel-live logs"; echo "Läuft wieder." ;;
+  backup) root; node backup ;;
+  backups) root; ls -1r "$DATA/sicherungen" ;;
+  restore)
+    root
+    [[ $name =~ ^[A-Za-z0-9._-]+\.db$ && -f $DATA/sicherungen/$name ]] || die "Diese Sicherung gibt es nicht. Vorhandene zeigt: einzelhandel-live backups"
+    # Zuerst kopieren, weil beim Sichern die älteste Sicherung wegfallen kann.
+    copy=$(mktemp); trap 'rm -f "${copy:?}"' EXIT
+    cp "$DATA/sicherungen/$name" "$copy"
+    systemctl stop "$UNIT"
+    echo "Jetziger Stand gesichert als $(node backup || echo '(ging nicht, die Datenbank war nicht lesbar)')"
+    put_back "$copy"
+    systemctl start "$UNIT"
+    healthy || die "Das Spiel startet mit dieser Sicherung nicht. Siehe: einzelhandel-live logs"
+    echo "$name ist zurückgespielt." ;;
+  create-admin)
+    root
+    [[ -n $name ]] || die "Es fehlt der Name: einzelhandel-live create-admin NAME"
+    if [[ -z ${ADMIN_PASSWORD:-} ]]; then
+      read -rsp "Passwort (mindestens 10 Zeichen): " ADMIN_PASSWORD; echo
+      read -rsp "Noch einmal: " again; echo
+      [[ $ADMIN_PASSWORD == "$again" ]] || die "Die Passwörter sind verschieden."
+    fi
+    export ADMIN_PASSWORD
+    node create-admin "$name" ;;
+  make-admin) root; node make-admin "$name" ;;
+  has-admin) root; node has-admin ;;
+  put-back) root; put_back "$name" ;; # nur für den Installer
+  healthy) healthy ;;                 # nur für den Installer
+  rollback)
+    root
+    [[ -L $APP/previous && -d $APP/previous ]] || die "Es gibt keine vorherige Version."
+    now=$(readlink "$APP/current") before=$(readlink "$APP/previous")
+    systemctl stop "$UNIT"
+    echo "Sicherung: $(node backup)"
+    ln -sfn "$before" "$APP/current"; ln -sfn "$now" "$APP/previous"
+    systemctl start "$UNIT"
+    if ! healthy; then
+      systemctl stop "$UNIT"
+      ln -sfn "$now" "$APP/current"; ln -sfn "$before" "$APP/previous"
+      systemctl start "$UNIT"
+      die "Die alte Version startet nicht mit der jetzigen Datenbank. Die neue läuft wieder."
+    fi
+    echo "Jetzt läuft Version $(cat "$APP/current/VERSION")." ;;
+  uninstall)
+    root
+    [[ -z $name || $name == --purge ]] || die "Unbekannte Option: $name"
+    systemctl disable --now "$UNIT" || true
+    rm -f /etc/systemd/system/einzelhandel-live.service
+    systemctl daemon-reload
+    if [[ -e /etc/nginx/sites-available/einzelhandel-live.conf ]]; then
+      rm -f /etc/nginx/sites-enabled/einzelhandel-live.conf /etc/nginx/sites-available/einzelhandel-live.conf
+      if nginx -t 2> /dev/null; then systemctl reload nginx; fi
+    fi
+    rm -rf /opt/einzelhandel-live /var/www/einzelhandel-live-acme
+    if [[ $name == --purge ]]; then
+      rm -rf /var/lib/einzelhandel-live /etc/einzelhandel-live
+      userdel einzelhandel 2> /dev/null || true
+      echo "Entfernt, mit allen Spielständen."
+    else echo "Entfernt. Spielstände und Sicherungen liegen weiter in $DATA."; fi
+    rm -f /usr/local/bin/einzelhandel-live ;;
+  '' | help | --help | -h) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

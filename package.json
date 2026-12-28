@@ -1,0 +1,14 @@
+{
+  "name": "einzelhandel-live",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "server": "node --disable-warning=ExperimentalWarning server/src/main.ts",
+    "dev": "DATA_DIR=./var PORT=8095 node --disable-warning=ExperimentalWarning --watch server/src/main.ts",
+    "typecheck": "tsc -p server",
+    "test": "node --disable-warning=ExperimentalWarning --test 'server/test/*.test.ts'"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "~5.9.0" }
+}

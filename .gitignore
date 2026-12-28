@@ -1,0 +1,7 @@
+node_modules/
+dist/
+web/dist/
+var/
+*.log
+.env
+.cache/

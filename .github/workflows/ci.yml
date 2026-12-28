@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Skripte prüfen
+        run: shellcheck build-release.sh installer/install.sh installer/run-header.sh installer/bin/einzelhandel-live
+      - name: Tests und Installer
+        run: ./build-release.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: installer, path: dist/, retention-days: 7 }

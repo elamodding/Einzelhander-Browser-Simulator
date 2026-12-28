@@ -1,0 +1,38 @@
+[Unit]
+Description=Einzelhandel-Live Spielserver
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=einzelhandel
+Group=einzelhandel
+EnvironmentFile=/etc/einzelhandel-live/.env
+WorkingDirectory=/var/lib/einzelhandel-live
+ExecStart=/opt/einzelhandel-live/current/bin/node --disable-warning=ExperimentalWarning /opt/einzelhandel-live/current/server/src/main.ts
+Restart=always
+RestartSec=5
+# Leitstelle-Live und der Rest des Servers gehen vor, wenn es eng wird.
+CPUWeight=30
+MemoryMax=1G
+OOMScoreAdjust=500
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/einzelhandel-live
+
+[Install]
+WantedBy=multi-user.target

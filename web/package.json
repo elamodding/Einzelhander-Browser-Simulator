@@ -1,0 +1,6 @@
+{
+  "name": "einzelhandel-live-web", "private": true, "version": "0.0.0", "type": "module",
+  "scripts": { "dev": "vite", "typecheck": "vue-tsc --noEmit", "build": "vue-tsc --noEmit && vite build" },
+  "dependencies": { "@fontsource/barlow": "^5.2.0", "@fontsource/saira-condensed": "^5.2.0", "leaflet": "^1.9.4", "vue": "^3.5.0" },
+  "devDependencies": { "@types/leaflet": "^1.9.12", "@vitejs/plugin-vue": "^6.0.0", "typescript": "~5.9.0", "vite": "^7.0.0", "vue-tsc": "^3.0.0" }
+}

@@ -1,0 +1,43 @@
+:root {
+  --black: #131313; --red: #e3121b; --s1: #1c1c1d; --s2: #252526; --s3: #333335; --line: #38383a; --border: #515155; --text: #eae8e4; --muted: #b0ada7; --hover: #414144;
+  --open: #a51d1d; --part: #f07a13; --way: #f2c80f; --work: #2b8a3e; --good: #69db7c; --bad: #ff8787; --radius: 3px;
+  --head: 'Saira Condensed', 'Arial Narrow', sans-serif; --body: 'Barlow', system-ui, sans-serif;
+  /* Arten der Märkte auf der Karte */
+  --discounter: #1c6fd1; --supermarkt: #c92a2a; --grossflaeche: #7b2d9b; --nahversorger: #b35c00; --bio: #2b7a3a;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+html { color-scheme: dark; accent-color: var(--red); scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
+body { background: var(--black); color: var(--text); font: 15px/1.4 var(--body); }
+h1, h2, h3 { margin: 0; color: #fff; font-family: var(--head); font-weight: 700; letter-spacing: .01em; line-height: 1.15; }
+h1 { font-size: 26px; } h2 { font-size: 20px; } h3 { font-size: 17px; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .5; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+a { color: #fff; }
+.btn { background: var(--s3); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; white-space: nowrap; color: var(--text); text-decoration: none; display: inline-block; }
+.btn:hover:not(:disabled) { background: var(--hover); border-color: #6c6c70; }
+.btn.primary { background: #bd141b; border-color: #bd141b; color: #fff; font-weight: 600; } .btn.primary:hover:not(:disabled) { background: #d6161e; }
+.btn.small { padding: 3px 9px; font-size: 13px; }
+.btn[aria-pressed='true'] { border-color: #fff; background: var(--hover); color: #fff; }
+.link { background: none; border: 0; padding: 0; text-align: left; } .link:hover { text-decoration: underline; color: #fff; }
+.input { width: 100%; background: var(--black); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 9px; }
+.field { display: grid; gap: 4px; align-content: start; color: var(--muted); } .field .input { color: var(--text); }
+.check { display: inline-flex; align-items: center; gap: 6px; }
+.muted { color: var(--muted); } .good { color: var(--good); } .bad { color: var(--bad); }
+.empty { padding: 18px 14px; color: var(--muted); text-align: center; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .row > .grow { flex: 1 1 0; min-width: 0; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.box { background: var(--s2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); }
+.tag { display: inline-block; padding: 0 7px; border-radius: var(--radius); background: var(--s3); border: 1px solid var(--border); font-size: 12px; white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; } .table th { text-align: left; font-weight: 600; color: var(--muted); background: var(--s3); white-space: nowrap; }
+.table th, .table td { padding: 6px 8px; border-bottom: 1px solid var(--line); } .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table tbody tr:hover { background: rgb(255 255 255 / 4%); }
+.tabs { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.tabs button { flex: none; padding: 9px 12px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); }
+.tabs button:hover { color: #fff; background: var(--s2); } .tabs button[aria-pressed='true'] { border-color: var(--red); color: #fff; font-weight: 600; }
+.bar { height: 8px; background: #0e0e0e; border-radius: 4px; overflow: hidden; } .bar > div { height: 100%; background: var(--work); transition: width .5s linear; } .bar.low > div { background: var(--part); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
