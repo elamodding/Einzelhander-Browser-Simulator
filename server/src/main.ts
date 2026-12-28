@@ -37,6 +37,8 @@ try {
     setInterval(hourly, 3_600_000).unref()
     server.listen(config.port, config.host, () => console.log(`Einzelhandel-Live ${config.version} läuft auf http://${config.host}:${config.port} mit ${markets.size} Märkten`))
     const end = () => { game.stop(); disconnectAll(); server.close(() => { db.close(); process.exit(0) }); setTimeout(() => process.exit(0), 5000).unref(); server.closeIdleConnections() }
+    // Das Startprogramm auf dem eigenen Rechner. Unter Windows gibt es kein SIGTERM.
+    if (config.lokal) { process.on('message', (m: any) => { if (m?.ende) end() }); process.on('disconnect', end) }
     process.on('SIGTERM', end)
     process.on('SIGINT', end)
   }

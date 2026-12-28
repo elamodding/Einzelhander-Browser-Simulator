@@ -43,6 +43,7 @@ einzelhandel-live BEFEHL
   restore NAME         Sicherung zurückspielen. Der jetzige Stand wird vorher gesichert.
   create-admin NAME    Admin mit eigenem Passwort anlegen oder sein Passwort neu setzen
   make-admin NAME      Vorhandenen Spieler zum Admin machen, z. B. ein Leitstelle-Live-Konto
+  update               Neueste Version von GitHub holen und einspielen
   rollback             Zur vorher installierten Version zurück
   uninstall [--purge]  Entfernen. Spielstände bleiben, außer mit --purge.
 T
@@ -85,6 +86,22 @@ case $command in
   has-admin) root; node has-admin ;;
   put-back) root; put_back "$name" ;; # nur für den Installer
   healthy) healthy ;;                 # nur für den Installer
+  update)
+    root
+    url=${EH_UPDATE_URL:-https://github.com/elamodding/Einzelhander-Browser-Simulator/releases}
+    now=$(cat "$APP/current/VERSION")
+    new=$(curl -fsSL --max-time 30 "$url/latest/download/einzelhandel-live-version.txt") || die "GitHub ist nicht erreichbar."
+    [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Unerwartete Antwort von GitHub."
+    if [[ $new == "$now" || $(printf '%s\n' "$now" "$new" | sort -V | tail -1) == "$now" ]]; then echo "Version $now ist die neueste."; exit 0; fi
+    suffix=''; if [[ $(cat "$APP/current/ARCH") == arm64 ]]; then suffix=-arm64; fi
+    file=einzelhandel-live-installer-$new$suffix.run
+    work=$(mktemp -d); trap 'rm -rf "${work:?}"' EXIT
+    echo "Version $new wird geladen …"
+    curl -fsSL --retry 3 -o "$work/$file" "$url/download/v$new/$file"
+    curl -fsSL --retry 3 -o "$work/$file.sha256" "$url/download/v$new/$file.sha256"
+    (cd "$work" && sha256sum -c --status "$file.sha256") || die "Der Download ist beschädigt. Versuche es noch einmal."
+    # Einstellungen, Sicherung und Rückweg bei einem Fehler übernimmt der Installer.
+    bash "$work/$file"; exit ;;
   rollback)
     root
     [[ -L $APP/previous && -d $APP/previous ]] || die "Es gibt keine vorherige Version."

@@ -9,7 +9,8 @@ import { ApiError, need } from './errors.ts'
  */
 const dir = join(config.dataDir, 'kacheln')
 const FRESH = 7 * 86_400_000
-const AGENT = `Einzelhandel-Live/${config.version} (+${config.baseUrl})`
+const SITE = config.lokal ? 'https://github.com/elamodding/Einzelhander-Browser-Simulator' : config.baseUrl
+const AGENT = `Einzelhandel-Live/${config.version} (+${SITE})`
 const running = new Map<string, Promise<Buffer>>()
 
 const column = (lon: number, z: number) => Math.floor((lon + 180) / 360 * 2 ** z)
@@ -28,7 +29,7 @@ export async function tile(z: number, x: number, y: number): Promise<Buffer> {
   return job.catch(e => { if (age < Infinity) return readFile(file); console.error(`Kachel ${key}: ${e.message}`); throw new ApiError(502, 'Der Kartendienst antwortet nicht.') })
 }
 async function load(key: string, file: string) {
-  const res = await fetch(`https://tile.openstreetmap.org/${key}.png`, { headers: { 'User-Agent': AGENT, Referer: `${config.baseUrl}/` }, signal: AbortSignal.timeout(15_000) })
+  const res = await fetch(`https://tile.openstreetmap.org/${key}.png`, { headers: { 'User-Agent': AGENT, Referer: `${SITE}/` }, signal: AbortSignal.timeout(15_000) })
   if (!res.ok) throw new Error(`Antwort ${res.status}`)
   const data = Buffer.from(await res.arrayBuffer())
   await mkdir(dirname(file), { recursive: true })

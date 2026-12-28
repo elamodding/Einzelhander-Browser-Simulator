@@ -16,6 +16,8 @@ export const config = {
   baseUrl: (env.BASE_URL ?? 'http://localhost:8095').replace(/\/$/, ''),
   leitstelleApi: game,
   leitstelleUrl: (env.LEITSTELLE_URL ?? 'https://leitstelle-live.de').replace(/\/$/, ''),
+  /** Läuft das Spiel auf dem eigenen Rechner, steht hier die Kennung der Installation (setzt lokal/start.mjs). */
+  lokal: env.LOKAL ?? '',
   /** Weitere erlaubte Herkunft, nur für die Entwicklung mit Vite. */
   devOrigin: env.DEV_ORIGIN ?? '',
 }

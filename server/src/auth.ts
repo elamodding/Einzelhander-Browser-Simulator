@@ -78,6 +78,13 @@ export async function register(body: any, ip: string) {
   limit(`register:${network(ip)}`, 10, 3600)
   return startSession(createUser(name, await hashPassword(password)))
 }
+/** Auf dem eigenen Rechner reicht der Name, und wer dort spielt, darf auch in die Verwaltung. */
+export async function loginLocal(body: any) {
+  need(config.lokal, 'Diese Adresse gibt es nicht.', 404)
+  const name = checkName(body.name), user = get('SELECT * FROM users WHERE name = ?', name)
+  if (user) requireAllowed(user)
+  return startSession(user ? user.id : createUser(name, null, 'admin'))
+}
 export async function login(body: any, ip: string) {
   need(typeof body.name === 'string' && body.name.length <= 200 && typeof body.password === 'string' && body.password.length <= 200, 'Bitte gib Name und Passwort ein.')
   limit(`login:${network(ip)}`, 30, 900)

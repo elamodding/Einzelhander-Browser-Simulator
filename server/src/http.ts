@@ -11,6 +11,7 @@ import { ApiError, need } from './errors.ts'
 import * as game from './game.ts'
 import { border, marketVersion, markets } from './geo.ts'
 import * as live from './live.ts'
+import { ask, updateStatus } from './lokal.ts'
 import { tile } from './tiles.ts'
 
 interface Context { req: IncomingMessage; res: ServerResponse; url: URL; body: any; user: Row; token: string; ip: string; id: number; key: string }
@@ -24,14 +25,15 @@ function on(method: string, path: string, access: Endpoint['access'], run: Handl
 // --- Offen
 on('GET', '/config', 'offen', () => ({
   version: config.version, game: config.leitstelleApi ? config.leitstelleUrl : null, gameUrl: config.leitstelleUrl, registration: content.einstellungen.registrierungOffen, maintenance: content.einstellungen.wartung ? content.einstellungen.wartungText : null,
-  imprint: content.einstellungen.impressumUrl, privacy: content.einstellungen.datenschutzUrl, numbers: { markets: markets.size, players: get('SELECT count(*) AS n FROM users')!.n },
+  imprint: content.einstellungen.impressumUrl, privacy: content.einstellungen.datenschutzUrl, lokal: config.lokal ? { name: get('SELECT name FROM users ORDER BY seen_at DESC LIMIT 1')?.name ?? '' } : null, numbers: { markets: markets.size, players: get('SELECT count(*) AS n FROM users')!.n },
 }))
-on('GET', '/health', 'offen', () => ({ ok: get('SELECT 1 AS ok')!.ok === 1, version: config.version }))
+on('GET', '/health', 'offen', () => ({ ok: get('SELECT 1 AS ok')!.ok === 1, version: config.version, lokal: config.lokal || undefined }))
 const cookie = (c: Context, token: string, age: number) => c.res.setHeader('Set-Cookie', `${auth.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${config.baseUrl.startsWith('https:') ? '; Secure' : ''}`)
 const enter = async (c: Context, token: Promise<string>) => { cookie(c, await token, 30 * 86400); return {} }
 on('POST', '/auth/register', 'offen', c => enter(c, auth.register(c.body, c.ip)))
 on('POST', '/auth/login', 'offen', c => enter(c, auth.login(c.body, c.ip)))
 on('POST', '/auth/leitstelle', 'offen', c => enter(c, auth.loginWithGame(c.body, c.ip)))
+on('POST', '/auth/lokal', 'offen', c => { need(c.req.headers.origin === origin, 'Diese Anfrage kommt von einer fremden Seite.', 403); return enter(c, auth.loginLocal(c.body)) })
 on('POST', '/auth/logout', 'offen', c => { if (c.token) auth.endSession(c.token); cookie(c, '', 0); return {} })
 
 // --- Spiel
@@ -52,6 +54,9 @@ on('GET', '/live', 'spieler', c => {
   live.connect(c.user.id, c.res)
   return c.res
 })
+on('GET', '/update', 'spieler', updateStatus)
+on('POST', '/update', 'admin', () => ask('update'))
+on('POST', '/update/suchen', 'admin', () => ask('suchen'))
 on('GET', '/ranking', 'spieler', () => game.ranking())
 on('GET', '/finances', 'spieler', c => game.finances(c.user.id))
 on('POST', '/goals/claim', 'spieler', c => game.claim(c.user.id, c.body))

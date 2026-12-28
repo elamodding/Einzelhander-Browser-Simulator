@@ -8,9 +8,10 @@ import GameMap from './components/GameMap.vue'
 import OrderList from './components/OrderList.vue'
 import Overview from './components/Overview.vue'
 import WelcomePage from './components/WelcomePage.vue'
+import UpdateBar from './components/UpdateBar.vue'
 import GameWindow from './components/GameWindow.vue'
 
-export interface Config { version: string; game: string | null; gameUrl: string; registration: boolean; maintenance: string | null; imprint: string; privacy: string; numbers: { markets: number; players: number } }
+export interface Config { version: string; game: string | null; gameUrl: string; registration: boolean; maintenance: string | null; imprint: string; privacy: string; lokal: { name: string } | null; numbers: { markets: number; players: number } }
 const config = ref<Config | null>(null), ready = ref(false), tab = ref<'map' | 'orders' | 'own'>('map')
 onMounted(async () => {
   config.value = await request<Config>('GET', '/config').catch(() => null)
@@ -41,10 +42,11 @@ async function logout() { await request('POST', '/auth/logout').catch(() => unde
         <button class="btn" @click="open('help')">Hilfe</button>
         <button class="btn" @click="open('account')">{{ me!.name }}</button>
         <a v-if="me!.role !== 'player'" class="btn" href="/admin">Verwaltung</a>
-        <a v-if="config" class="btn" :href="config.gameUrl">Leitstelle-Live</a>
+        <a v-if="config && !config.lokal" class="btn" :href="config.gameUrl">Leitstelle-Live</a>
         <button class="btn" @click="logout">Abmelden</button>
       </nav>
     </header>
+    <UpdateBar v-if="config?.lokal" :version="config.version" />
     <p v-if="!connected" class="offline" role="status">Verbindung unterbrochen. Ich versuche es weiter …</p>
     <main>
       <div class="map">

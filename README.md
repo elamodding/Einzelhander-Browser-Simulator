@@ -14,6 +14,10 @@ Das Spiel ist eigenständig. An Leitstelle-Live wird nichts geändert, siehe [do
 - **Dazu**: Kundenzufriedenheit, Inventur, Fahrzeugverschleiß, automatische Disposition durch den Bezirksleiter, 15 Ränge, Tagesziele, Erfolge, Rangliste, Saisons und Events.
 - **Verwaltung** unter `/admin`: Spieler, Märkte, alle Spielwerte, Events, Protokoll, Sicherungen. Siehe [docs/VERWALTUNG.md](docs/VERWALTUNG.md).
 
+## Auf dem eigenen Rechner spielen
+
+Für Windows, macOS und Linux, mit Updates per Klick: [docs/LOKAL.md](docs/LOKAL.md).
+
 ## Auf einen Server bringen
 
 Ein Installer, eine Datei. Alles Weitere steht in [INSTALL.md](INSTALL.md).
@@ -40,7 +44,8 @@ DATA_DIR=./var ADMIN_PASSWORD='mindestens-10-zeichen' npm run server -- create-a
 | --- | --- |
 | `npm run typecheck` und `npm test` | Server prüfen |
 | `npm --prefix web run build` | Oberfläche prüfen und bauen |
-| `./build-release.sh` | Installer nach `dist/` bauen |
+| `./build-release.sh --lokal` | Alle Pakete nach `dist/` bauen |
+| `node lokal/pruefen.mjs dist` | Installation und Update auf diesem Rechner durchspielen |
 
 | Ordner | Inhalt |
 | --- | --- |
@@ -48,6 +53,7 @@ DATA_DIR=./var ADMIN_PASSWORD='mindestens-10-zeichen' npm run server -- create-a
 | `web/` | Oberfläche und Verwaltung mit Vue und Leaflet |
 | `data/` | Märkte, Straßennetz, Grenze und Spielwerte |
 | `tools/karte/` | Erzeugt die Kartendaten neu |
+| `lokal/` | Installer, Start und Updates für den eigenen Rechner |
 | `installer/` | Installer, Dienst, nginx-Vorlagen, Serverbefehl |
 
 ### Neue Version

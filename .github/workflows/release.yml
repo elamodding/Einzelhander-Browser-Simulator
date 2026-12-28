@@ -36,12 +36,13 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.version.outputs.tag
         with: { node-version: 22 }
-      - name: Installer für x64 und arm64 bauen
+      - name: Alle Pakete bauen
         if: steps.version.outputs.tag
-        run: ./build-release.sh && ./build-release.sh --skip-tests --arch arm64
+        run: ./build-release.sh --lokal && ./build-release.sh --skip-tests --arch arm64
       - name: Release anlegen
         if: steps.version.outputs.tag
         env: { TAG: '${{ steps.version.outputs.tag }}' }
         run: |
           awk -v v="$(cat VERSION)" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
-          gh release create "$TAG" dist/*.run dist/*.sha256 --target "$SHA" --title "Einzelhandel-Live $TAG" --notes-file notes.md
+          cat docs/RELEASE-HINWEIS.md >> notes.md
+          gh release create "$TAG" dist/* --target "$SHA" --title "Einzelhandel-Live $TAG" --notes-file notes.md

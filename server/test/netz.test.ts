@@ -149,3 +149,9 @@ test('Dateien außerhalb der Oberfläche bleiben verborgen', async () => {
   const answer = await fetch(base + '/%2e%2e/%2e%2e/VERSION'), text = await answer.text()
   assert.ok(answer.status === 404 || text.startsWith('<!doctype html>'), text.slice(0, 80))
 })
+test('Die Fassung für den eigenen Rechner ist auf einem Server aus', async () => {
+  const headers = { 'X-Einzelhandel': '1', Origin: 'http://spiel.test', 'Content-Type': 'application/json' }
+  assert.equal((await fetch(`${base}/api/v1/auth/lokal`, { method: 'POST', headers, body: '{"name":"Dieb"}' })).status, 404)
+  assert.equal(get('SELECT 1 AS x FROM users WHERE name = ?', 'Dieb'), undefined)
+  assert.equal((await (await fetch(`${base}/api/v1/config`)).json() as any).lokal, null)
+})

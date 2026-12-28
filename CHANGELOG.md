@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0
+
+- Das Spiel lässt sich auf dem eigenen Rechner installieren: Windows, macOS und Linux, ohne Administratorrechte und ohne Passwort
+- Updates per Klick im Spiel, mit Prüfung und Rückkehr zur alten Version, falls die neue nicht startet
+- Auf dem Server: `einzelhandel-live update`
+
 ## 0.1.0
 
 Erste Version.
