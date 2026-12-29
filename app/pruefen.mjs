@@ -60,6 +60,7 @@ mkdirSync(home)
 const env = { ...process.env, EH_UPDATE_URL: `http://127.0.0.1:${releases.address().port}`, EH_NICHT_STARTEN: '1', EH_PORT: '8195', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost', ...(windows ? {} : { HOME: home }) }
 const run = (cmd, args, more = {}) => new Promise(done => { const c = spawn(cmd, args, { env, stdio: 'inherit', ...more }); c.on('exit', done) })
 const install = () => windows ? run(join(dist, 'Einzelhandel-Live-Setup.exe'), ['/S', `/D=${root}`], { windowsVerbatimArguments: true }) : run('bash', [join(dist, 'einzelhandel-live-installieren.sh'), '--ordner', root])
+const byHand = (folder, pictures) => run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(import.meta.dirname, 'setup-bedienen.ps1'), '-Setup', join(dist, 'Einzelhandel-Live-Setup.exe'), ...(folder ? ['-Folder', folder] : []), ...(pictures ? ['-Picture', pictures] : [])])
 
 const parts = () => Object.fromEntries(readFileSync(join(root, 'aktuell.txt'), 'utf8').trim().split('\n').map(p => [p.split('-')[0], p]))
 const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--remote-debugging-port=9333'], base = 'http://localhost:8195'
@@ -162,7 +163,7 @@ try {
   mkdirSync(full)
   writeFileSync(join(full, 'fremd.txt'), 'x')
   root = full
-  if (windows) assert.equal(await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(import.meta.dirname, 'setup-bedienen.ps1'), join(dist, 'Einzelhandel-Live-Setup.exe'), full, pictures ?? '']), 0)
+  if (windows) assert.equal(await byHand(full, pictures), 0)
   else assert.equal(await install(), 0)
   root = moved
   assert.deepEqual([readdirSync(first), readdirSync(join(first, 'teile'))], [['teile'], ['fremd.txt']])
@@ -171,6 +172,15 @@ try {
   await kept()
   await close()
   assert.deepEqual(readdirSync(root).filter(f => f !== 'Entfernen.exe').sort(), ['aktuell.txt', 'daten', 'eingerichtet.txt', 'teile'])
+  if (windows) {
+    // Mit dem vorgeschlagenen Ordner ist es eine Reparatur, kein Umzug.
+    assert.equal(await byHand(), 0)
+    assert.ok(existsSync(program()) && existsSync(join(root, 'daten', 'einzelhandel.db')))
+    launch()
+    await attach(real)
+    await kept()
+    await close()
+  }
   // Außerhalb des gewählten Ordners liegt nichts vom Spiel, nur die Verknüpfungen.
   const strays = []
   const search = (dir, depth) => { for (const f of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) { if (/einzelhandel|electron/i.test(f.name)) strays.push(f.name); else if (f.isDirectory() && depth) search(join(dir, f.name), depth - 1) } }

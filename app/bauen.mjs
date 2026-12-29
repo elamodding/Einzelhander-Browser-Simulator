@@ -43,7 +43,7 @@ try {
     writeFileSync(join(dist, `einzelhandel-live-app-${system}.txt`), `${[version, pack(join(work, system), names.huelle, `einzelhandel-live-huelle-${system}.tar.gz`), ...lines].join('\n')}\n`)
     if (system === 'win-x64') {
       for (const n of [names.karte, names.spiel]) cpSync(join(shared, n), join(work, system, n), { recursive: true })
-      execFileSync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${version}`, `-DHUELLE=${names.huelle}`, `-DKARTE=${names.karte}`, `-DSPIEL=${names.spiel}`, `-DTEILE=${join(work, system)}`, `-DSYMBOL=${join(here, 'symbol.ico')}`, `-DZIEL=${join(dist, 'Einzelhandel-Live-Setup.exe')}`, join(here, 'windows.nsi')], { stdio: 'inherit' })
+      execFileSync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${version}`, `-DHUELLE=${names.huelle}`, `-DKARTE=${names.karte}`, `-DSPIEL=${names.spiel}`, `-DTEILE=${join(work, system)}`, `-DSYMBOL=${join(here, 'symbol.ico')}`, `-DBILD=${join(here, 'setup.bmp')}`, `-DZIEL=${join(dist, 'Einzelhandel-Live-Setup.exe')}`, join(here, 'windows.nsi')], { stdio: 'inherit' })
     }
     console.log(`Fertig: App für ${system}`)
   }))

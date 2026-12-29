@@ -1,4 +1,4 @@
-# Nur fuer app/pruefen.mjs: bedient das Setup wie ein Mensch. Ordner eintragen, Weiter, Rueckfrage bestaetigen, Fertigstellen.
+# Nur fuer app/pruefen.mjs: bedient das Setup wie ein Mensch. Ordner eintragen (ohne Angabe gilt der Vorschlag), Weiter, Rueckfrage bestaetigen, Fertigstellen.
 param([string]$Setup, [string]$Folder, [string]$Picture)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -37,12 +37,14 @@ $p = Start-Process -FilePath $Setup -PassThru
 $main = Wait-For 'Ordnerseite' { [W]::Windows($p.Id) | Where-Object { [W]::Children($_) | Where-Object { [W]::Class($_) -eq 'Edit' } } | Select-Object -First 1 }
 $edit = [W]::Children($main) | Where-Object { [W]::Class($_) -eq 'Edit' } | Select-Object -First 1
 "Vorschlag: $([W]::Text($edit))"
-[void][W]::SendMessage($edit, 0x0C, [IntPtr]::Zero, $Folder)
+if ($Folder) { [void][W]::SendMessage($edit, 0x0C, [IntPtr]::Zero, $Folder) }
 if ($Picture) { Photo $main 'setup-ordner' }
 Press $main
+if ($Folder) {
 $ask = Wait-For 'Rueckfrage' { [W]::Windows($p.Id) | Where-Object { $_ -ne $main } | Select-Object -First 1 }
 if ($Picture) { Photo $ask 'setup-rueckfrage' }
 Press $ask
+}
 $run = Wait-For 'Fertig-Seite' { [W]::Children($main) | Where-Object { [W]::Class($_) -eq 'Button' -and [W]::Text($_) -like 'Einzelhandel-Live starten*' } | Select-Object -First 1 }
 if ($Picture) { Photo $main 'setup-fertig' }
 [void][W]::SendMessage($run, 0xF1, [IntPtr]::Zero, $null)

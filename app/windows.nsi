@@ -22,8 +22,13 @@ VIAddVersionKey LegalCopyright "Leitstelle-Live"
 
 !define MUI_ICON "${SYMBOL}"
 !define MUI_UNICON "${SYMBOL}"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${BILD}"
+!define MUI_FINISHPAGE_TITLE "Das Spiel ist installiert"
+!define MUI_FINISHPAGE_TEXT "Du findest Einzelhandel-Live auf dem Desktop und im Startmenü. Alles liegt in diesem Ordner:$\r$\n$\r$\n$INSTDIR"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\teile\${HUELLE}\Einzelhandel-Live.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Einzelhandel-Live starten"
+!define MUI_PAGE_HEADER_TEXT "Wohin soll das Spiel?"
+!define MUI_PAGE_HEADER_SUBTEXT "Du kannst jeden Ordner nehmen, auch auf einem anderen Laufwerk."
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Wähle den Ordner für Einzelhandel-Live. Dorthin kommt alles: Spiel, Karte, Spielstand, Sicherungen und spätere Updates.$\r$\n$\r$\nLiegt das Spiel schon in einem anderen Ordner, zieht es mit deinem Spielstand um."
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Ordner"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckFolder
@@ -46,6 +51,14 @@ Function .onInit
   ${AndIfNot} ${FileExists} "$Old\daten\einzelhandel.db"
     StrCpy $Old ""
   ${EndIf}
+  ; NSIS hängt an den gemerkten Ordner einen Backslash an.
+  ${DoWhile} $INSTDIR != ""
+    StrCpy $0 $INSTDIR 1 -1
+    ${If} $0 != "\"
+      ${Break}
+    ${EndIf}
+    StrCpy $INSTDIR $INSTDIR -1
+  ${Loop}
 FunctionEnd
 
 ; $0 = "ja", wenn in $INSTDIR etwas liegt, das nicht zum Spiel gehört
@@ -78,6 +91,10 @@ Function CheckFolder
     MessageBox MB_OKCANCEL|MB_ICONINFORMATION "In diesem Ordner liegen schon andere Dateien. Das Spiel bekommt darin einen eigenen Ordner:$\r$\n$\r$\n$INSTDIR" IDOK fine
     Abort
     fine:
+    ; Die Seite liest nach dieser Funktion noch einmal das Eingabefeld.
+    FindWindow $0 "#32770" "" $HWNDPARENT
+    GetDlgItem $0 $0 1019
+    SendMessage $0 ${WM_SETTEXT} 0 "STR:$INSTDIR"
   ${EndIf}
   ClearErrors
   CreateDirectory "$INSTDIR"
@@ -163,9 +180,14 @@ FunctionEnd
 Section
   StrCpy $6 "$INSTDIR"
   Call Closed
-  ${If} $Old == $INSTDIR
+  ; Derselbe Ordner kann verschieden geschrieben sein (kurze Namen, Links). Nur eine Datei darin zeigt sicher, ob es ein Umzug ist.
+  SetOutPath "$INSTDIR"
+  FileOpen $0 "$INSTDIR\umzug.tmp" w
+  FileClose $0
+  ${If} ${FileExists} "$Old\umzug.tmp"
     StrCpy $Old ""
   ${EndIf}
+  Delete "$INSTDIR\umzug.tmp"
   ${If} $Old != ""
     StrCpy $6 "$Old"
     Call Closed
