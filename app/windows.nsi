@@ -31,6 +31,7 @@ VIAddVersionKey LegalCopyright "Leitstelle-Live"
 ; Eine laufende Programmdatei lässt sich nicht zum Schreiben öffnen.
 !macro CLOSED UN
 Function ${UN}Closed
+  StrCpy $5 0
   again:
   StrCpy $3 ""
   FindFirst $0 $1 "$INSTDIR\teile\huelle-*"
@@ -49,6 +50,12 @@ Function ${UN}Closed
   ${Loop}
   FindClose $0
   ${If} $3 != ""
+    ; Gerade geschlossen braucht das Spiel noch ein paar Sekunden.
+    IntOp $5 $5 + 1
+    ${If} $5 < 10
+      Sleep 1000
+      Goto again
+    ${EndIf}
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Einzelhandel-Live läuft noch. Schließe das Spiel und versuche es dann noch einmal." /SD IDCANCEL IDRETRY again
     SetErrorLevel 3
     Quit

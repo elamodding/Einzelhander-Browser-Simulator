@@ -13,12 +13,15 @@ async function look() {
   try {
     if (busy.value && (await request('GET', '/health')).version !== props.version) { location.reload(); return }
     status.value = await request<Status>('GET', '/update')
-    if (status.value.fehler) { busy.value = false; if (status.value.fehler !== shown) toast('schlecht', status.value.fehler) }
+    // Kein Stand mehr und noch dieselbe Version: Das Update ist gescheitert.
+    if (!status.value.stand) busy.value = false
+    if (status.value.fehler && status.value.fehler !== shown) toast('schlecht', status.value.fehler)
     shown = status.value.fehler
   } catch { /* startet gerade neu */ }
   timer = window.setTimeout(look, busy.value ? 1000 : 5000)
 }
 async function start() {
+  clearTimeout(timer)
   busy.value = true
   shown = ''
   try { await request('POST', '/admin/updates') } catch (e) { busy.value = false; toast('schlecht', (e as Error).message) }

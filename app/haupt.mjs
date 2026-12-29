@@ -156,8 +156,6 @@ function open() {
   window = new BrowserWindow({ ...size, minWidth: 380, minHeight: 560, show: false, title: 'Einzelhandel-Live', icon: ICON, backgroundColor: '#161616', autoHideMenuBar: true, webPreferences: { spellcheck: false } })
   if (size.maximized) window.maximize()
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: [`${base}/*`] }, (d, done) => done({ requestHeaders: { ...d.requestHeaders, ...HEADER } }))
-  // Sonst holt Chromium Wörterbücher aus dem Netz.
-  session.defaultSession.setSpellCheckerEnabled(false)
   session.defaultSession.setPermissionRequestHandler((_, __, done) => done(false))
   // Links nach außen (etwa zu OpenStreetMap) öffnet das System, im Fenster bleibt nur das Spiel.
   const outside = url => { if (url.startsWith('https://')) void shell.openExternal(url) }
@@ -173,17 +171,27 @@ export async function start(root) {
   PARTS = join(ROOT, 'teile')
   DATA = join(ROOT, 'daten')
   if (!app.requestSingleInstanceLock()) { app.exit(0); return }
-  app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.focus() } })
+  let again = false
+  // Kommt der nächste Start, während das Spiel noch speichert, geht es danach gleich wieder auf.
+  app.on('second-instance', () => { if (quitting) again = true; else if (window) { if (window.isMinimized()) window.restore(); window.focus() } })
   app.on('window-all-closed', () => app.quit())
-  app.on('before-quit', e => { if (quitting) return; e.preventDefault(); quitting = true; void stop().finally(() => app.exit(0)) })
+  app.on('before-quit', e => { if (quitting) return; e.preventDefault(); quitting = true; void stop().finally(() => { if (again) app.relaunch(); app.exit(0) }) })
   mkdirSync(DATA, { recursive: true })
   const first = Number(process.env.EH_PORT ?? 8095), parts = readParts(join(ROOT, 'aktuell.txt'))
   if (basename(GAME) !== parts.spiel) throw new Error('Die Teile der App passen nicht zusammen.')
   await app.whenReady()
+  // Sonst holt Chromium Wörterbücher aus dem Netz.
+  session.defaultSession.setSpellCheckerLanguages([])
+  session.defaultSession.setSpellCheckerEnabled(false)
   // Version 0.2.0 lief im Browser. Zwei Spielserver dürfen nicht denselben Spielstand benutzen.
-  if (existsSync(join(ROOT, 'app'))) for (let p = first; p < first + 20; p++) {
-    const old = await fetch(`http://localhost:${p}/api/v1/health`, { signal: AbortSignal.timeout(1500) }).then(r => r.json(), () => null)
-    if (old?.lokal) { dialog.showErrorBox('Einzelhandel-Live', 'Die alte Fassung läuft noch. Schließe ihr Fenster und starte das Spiel dann noch einmal.'); quitting = true; app.exit(0); return }
+  const old = () => Promise.all(Array.from({ length: 20 }, (_, i) => fetch(`http://localhost:${first + i}/api/v1/health`, { signal: AbortSignal.timeout(1500) }).then(r => r.json()).then(h => !!h.lokal, () => false))).then(all => all.includes(true))
+  // Gerade geschlossen braucht sie noch ein paar Sekunden zum Speichern.
+  for (let i = 0; existsSync(join(ROOT, 'app')) && await old(); i++) {
+    if (i < 10) { await wait(1000); continue }
+    dialog.showErrorBox('Einzelhandel-Live', 'Die alte Fassung läuft noch. Schließe ihr Fenster und starte das Spiel dann noch einmal.')
+    quitting = true
+    app.exit(0)
+    return
   }
   Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null)
   for (let p = first; p < first + 20 && !port; p++) if (await isFree(p)) port = p

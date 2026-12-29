@@ -15,6 +15,8 @@ main() {
   root=${EH_ORDNER:-$root}
   case $(uname -m) in x86_64) arch=x64 ;; arm64 | aarch64) arch=arm64 ;; *) die "Diesen Prozessor kenne ich nicht: $(uname -m)" ;; esac
   # Der Name des Programms steht im Pfad der laufenden App.
+  # Gerade geschlossen braucht sie noch ein paar Sekunden.
+  for _ in {1..10}; do pgrep -f "$root/teile/huelle-" > /dev/null || break; sleep 1; done
   if pgrep -f "$root/teile/huelle-" > /dev/null; then die "Einzelhandel-Live läuft noch. Schließe das Spiel zuerst."; fi
   if [[ ${1:-} == entfernen ]]; then
     rm -rf "${root:?}/teile" "${root:?}/vor-dem-update" "${root:?}"/{aktuell,vorher,eingerichtet}.txt "$HOME/Applications/Einzelhandel-Live.app" "$HOME/.local/bin/einzelhandel-live" "$HOME/.local/share/applications/einzelhandel-live.desktop"
