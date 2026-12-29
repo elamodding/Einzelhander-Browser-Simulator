@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.4.0
+
+- Beim Installieren der App wählst du den Ordner. Dorthin kommt alles: Spiel, Karte, Spielstand, Sicherungen und spätere Updates.
+- Wer das Spiel schon hat, kann es mit dem Spielstand in einen anderen Ordner umziehen: Installer starten und den neuen Ordner angeben
+
 ## 0.3.0
 
 - Das Spiel für den eigenen Rechner ist jetzt eine App mit eigenem Fenster, ohne Browser und ohne Startfenster. Für Windows gibt es ein normales Setup.

@@ -124,11 +124,14 @@ async function update() {
   switching = false
 }
 
+/** Reste von 0.2.0, der einzigen Fassung für den Browser auf dem eigenen Rechner */
+const oldGame = () => join(ROOT, 'app', '0.2.0', 'lokal', 'start.mjs')
 /** Nach dem ersten guten Start: alte Teile und Reste früherer Versionen weg, Verknüpfungen auf die richtige Hülle. */
 function tidy(parts) {
   const quiet = fn => { try { fn() } catch (e) { console.error('Aufräumen:', e.message) } }
-  for (const p of readdirSync(PARTS)) if (!Object.values(parts).includes(p)) quiet(() => rmSync(join(PARTS, p), { recursive: true, force: true }))
-  for (const p of ['vorher.txt', 'vor-dem-update', 'app', 'Einzelhandel-Live.cmd', 'Einzelhandel-Live.command', 'einzelhandel-live.sh', 'symbol.ico', 'symbol.png']) quiet(() => rmSync(join(ROOT, p), { recursive: true, force: true }))
+  // Den Ordner wählt der Spieler, deshalb fällt hier nur weg, was sicher vom Spiel ist.
+  for (const p of readdirSync(PARTS)) if ((isPart(p) || p.startsWith('.laden')) && !Object.values(parts).includes(p)) quiet(() => rmSync(join(PARTS, p), { recursive: true, force: true }))
+  for (const p of ['vorher.txt', 'vor-dem-update', ...(existsSync(oldGame()) ? ['app', 'Einzelhandel-Live.cmd', 'Einzelhandel-Live.command', 'einzelhandel-live.sh', 'symbol.ico', 'symbol.png'] : [])]) quiet(() => rmSync(join(ROOT, p), { recursive: true, force: true }))
   const mark = join(ROOT, 'eingerichtet.txt'), done = `${parts.huelle} ${version}`
   if (existsSync(mark) && readFileSync(mark, 'utf8') === done) return
   quiet(() => {
@@ -170,6 +173,8 @@ export async function start(root) {
   ROOT = root
   PARTS = join(ROOT, 'teile')
   DATA = join(ROOT, 'daten')
+  // Auch der Grafiktreiber unter Linux soll seine Dateien im Ordner des Spiels ablegen.
+  process.env.MESA_SHADER_CACHE_DIR ??= join(DATA, 'fenster')
   if (!app.requestSingleInstanceLock()) { app.exit(0); return }
   let again = false
   // Kommt der nächste Start, während das Spiel noch speichert, geht es danach gleich wieder auf.
@@ -186,7 +191,7 @@ export async function start(root) {
   // Version 0.2.0 lief im Browser. Zwei Spielserver dürfen nicht denselben Spielstand benutzen.
   const old = () => Promise.all(Array.from({ length: 20 }, (_, i) => fetch(`http://localhost:${first + i}/api/v1/health`, { signal: AbortSignal.timeout(1500) }).then(r => r.json()).then(h => !!h.lokal, () => false))).then(all => all.includes(true))
   // Gerade geschlossen braucht sie noch ein paar Sekunden zum Speichern.
-  for (let i = 0; existsSync(join(ROOT, 'app')) && await old(); i++) {
+  for (let i = 0; existsSync(oldGame()) && await old(); i++) {
     if (i < 10) { await wait(1000); continue }
     dialog.showErrorBox('Einzelhandel-Live', 'Die alte Fassung läuft noch. Schließe ihr Fenster und starte das Spiel dann noch einmal.')
     quitting = true

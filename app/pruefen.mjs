@@ -14,7 +14,9 @@ import { programOf } from './einrichten.mjs'
 const dist = resolve(process.argv[2] ?? 'dist'), pictures = process.argv[3] && resolve(process.argv[3])
 const windows = process.platform === 'win32', mac = process.platform === 'darwin', list = `einzelhandel-live-app-${windows ? 'win' : mac ? 'macos' : 'linux'}-${process.arch}.txt`
 const [real, ...lines] = readFileSync(join(dist, list), 'utf8').trim().split('\n'), gamePack = lines.find(l => l.startsWith('spiel-')).split(' ')[1]
-const work = realpathSync(mkdtempSync(join(tmpdir(), 'eh-'))), root = join(work, windows ? 'Müllers Spiel' : "Müllers Spiel's"), tar = windows ? join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar'
+const work = realpathSync(mkdtempSync(join(tmpdir(), 'eh-'))), first = join(work, windows ? 'Müllers Spiel' : "Müllers Spiel's"), tar = windows ? join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar'
+const full = join(work, 'Meine Spiele'), moved = join(full, 'Einzelhandel-Live')
+let root = first
 if (pictures) mkdirSync(pictures, { recursive: true })
 
 // Nachgestellte Releases: das echte, ein neueres mit neuer Hülle und zwei kaputte.
@@ -55,9 +57,9 @@ const releases = createServer((req, res) => {
 await new Promise(r => releases.listen(0, '127.0.0.1', r))
 const home = join(work, 'home')
 mkdirSync(home)
-const env = { ...process.env, EH_UPDATE_URL: `http://127.0.0.1:${releases.address().port}`, EH_ORDNER: root, EH_NICHT_STARTEN: '1', EH_PORT: '8195', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost', ...(windows ? {} : { HOME: home }) }
+const env = { ...process.env, EH_UPDATE_URL: `http://127.0.0.1:${releases.address().port}`, EH_NICHT_STARTEN: '1', EH_PORT: '8195', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost', ...(windows ? {} : { HOME: home }) }
 const run = (cmd, args, more = {}) => new Promise(done => { const c = spawn(cmd, args, { env, stdio: 'inherit', ...more }); c.on('exit', done) })
-const install = () => windows ? run(join(dist, 'Einzelhandel-Live-Setup.exe'), ['/S', `/D=${root}`], { windowsVerbatimArguments: true }) : run('bash', [join(dist, 'einzelhandel-live-installieren.sh')])
+const install = () => windows ? run(join(dist, 'Einzelhandel-Live-Setup.exe'), ['/S', `/D=${root}`], { windowsVerbatimArguments: true }) : run('bash', [join(dist, 'einzelhandel-live-installieren.sh'), '--ordner', root])
 
 const parts = () => Object.fromEntries(readFileSync(join(root, 'aktuell.txt'), 'utf8').trim().split('\n').map(p => [p.split('-')[0], p]))
 const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--remote-debugging-port=9333'], base = 'http://localhost:8195'
@@ -153,8 +155,31 @@ try {
   await attach(real)
   await kept()
   await close()
+
+  // Fremde Dateien im alten Ordner müssen den Umzug überleben.
+  writeFileSync(join(first, 'teile', 'fremd.txt'), 'x')
+  // Der neue Ordner ist nicht leer, also bekommt das Spiel darin einen eigenen. Unter Windows läuft das über die Fenster des Setups.
+  mkdirSync(full)
+  writeFileSync(join(full, 'fremd.txt'), 'x')
+  root = full
+  if (windows) assert.equal(await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(import.meta.dirname, 'setup-bedienen.ps1'), join(dist, 'Einzelhandel-Live-Setup.exe'), full, pictures ?? '']), 0)
+  else assert.equal(await install(), 0)
+  root = moved
+  assert.deepEqual([readdirSync(first), readdirSync(join(first, 'teile'))], [['teile'], ['fremd.txt']])
+  launch()
+  await attach(real)
+  await kept()
+  await close()
+  assert.deepEqual(readdirSync(root).filter(f => f !== 'Entfernen.exe').sort(), ['aktuell.txt', 'daten', 'eingerichtet.txt', 'teile'])
+  // Außerhalb des gewählten Ordners liegt nichts vom Spiel, nur die Verknüpfungen.
+  const strays = []
+  const search = (dir, depth) => { for (const f of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) { if (/einzelhandel|electron/i.test(f.name)) strays.push(f.name); else if (f.isDirectory() && depth) search(join(dir, f.name), depth - 1) } }
+  if (windows) for (const d of [process.env.APPDATA, process.env.LOCALAPPDATA]) search(d, 0)
+  else for (const d of ['.config', '.cache', '.local/share', 'Library', 'Library/Application Support', 'Library/Caches', 'Library/Preferences']) search(join(home, d), 0)
+  assert.deepEqual(strays, [])
+  console.log('ok  Umzug in einen anderen Ordner, alles liegt darin')
   if (windows) { spawnSync(join(root, 'Entfernen.exe'), ['/S', `_?=${root}`], { windowsVerbatimArguments: true }); assert.ok(!existsSync(join(homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Einzelhandel-Live.lnk'))) }
-  else assert.equal(await run('bash', [join(dist, 'einzelhandel-live-installieren.sh'), 'entfernen']), 0)
+  else assert.equal(await run('bash', [join(dist, 'einzelhandel-live-installieren.sh'), 'entfernen'], { env: { ...env, EH_ORDNER: '' } }), 0)
   assert.ok(!existsSync(join(root, 'teile')) && existsSync(join(root, 'daten', 'einzelhandel.db')))
   console.log('ok  Entfernt, Spielstand liegt noch da\nAlles bestanden.')
   passed = true
