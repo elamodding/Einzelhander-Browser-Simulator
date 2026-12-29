@@ -74,6 +74,8 @@ async function until(what, test, seconds = 120) {
 }
 /** An das Fenster der App andocken. Nach einem Update ist es ein neues Programm. */
 const attach = version => until(`Fenster mit Version ${version}`, async () => {
+  // Beim Update probiert die alte App die neue Version kurz aus. Erst die neue App trägt sich hier ein.
+  if (!readFileSync(join(root, 'eingerichtet.txt'), 'utf8').endsWith(` ${version}`)) return false
   await browser?.close().catch(() => {})
   browser = await chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 5000 })
   page = browser.contexts()[0].pages().find(p => p.url().startsWith(base))
