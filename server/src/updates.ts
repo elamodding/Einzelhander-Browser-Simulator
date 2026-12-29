@@ -9,7 +9,7 @@ import { broadcast } from './live.ts'
 
 /**
  * Updates. Dieser Server zeigt den Stand und gibt den Auftrag, einspielen darf er nichts:
- * - auf dem eigenen Rechner macht das lokal/start.mjs (Nachrichten über process.send)
+ * - auf dem eigenen Rechner macht das app/haupt.mjs (Nachrichten über process.send)
  * - auf einem Server ein eigener Dienst mit root-Rechten. Die Auftragsdatei hat keinen Inhalt, sie kann nur „neueste Version“ auslösen.
  */
 const ORDER = join(config.dataDir, 'update-auftrag')

@@ -8,33 +8,38 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Skripte prüfen
-        run: shellcheck build-release.sh installer/install.sh installer/run-header.sh installer/bin/einzelhandel-live lokal/installieren.sh installer/pruefen.sh
+        run: shellcheck build-release.sh installer/install.sh installer/run-header.sh installer/bin/einzelhandel-live app/installieren.sh installer/pruefen.sh
       - name: Tests und Installer
-        run: ./build-release.sh --lokal
+        run: sudo apt-get install -y -qq nsis && ./build-release.sh --app
       - uses: actions/upload-artifact@v4
-        with: { name: installer, path: dist/, retention-days: 7 }
-  lokal:
-    # Installieren, spielen, updaten und ein kaputtes Update auf echten Systemen
+        with: { name: installer, path: dist/, retention-days: 3, compression-level: 0 }
+  app:
+    # Installieren, im Fenster spielen, updaten und kaputte Updates auf echten Systemen
     needs: build
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: installer, path: dist }
-      - run: node lokal/pruefen.mjs dist
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} node app/pruefen.mjs dist bilder
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'bilder-${{ matrix.os }}', path: bilder/, retention-days: 7 }
   server:
     # Installer, Update aus der Verwaltung und ein kaputtes Update mit echtem systemd und nginx
     needs: build

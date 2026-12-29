@@ -1,0 +1,6 @@
+{
+  "name": "einzelhandel-live-app",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "@electron/packager": "^19.0.0", "playwright-core": "^1.56.0" }
+}

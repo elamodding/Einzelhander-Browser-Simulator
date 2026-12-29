@@ -155,3 +155,10 @@ test('Die Fassung für den eigenen Rechner ist auf einem Server aus', async () =
   assert.equal(get('SELECT 1 AS x FROM users WHERE name = ?', 'Dieb'), undefined)
   assert.equal((await (await fetch(`${base}/api/v1/config`)).json() as any).lokal, null)
 })
+test('Die Karte kommt aus dem Spiel selbst', async () => {
+  const orte = await (await fetch(`${base}/karte/orte`)).json() as any[]
+  assert.ok(orte.some(o => o[2] === 'Dresden'))
+  const leipzig = await (await fetch(`${base}/karte/14/8755/5470`)).json() as any
+  assert.ok(leipzig.r6.length > 10)
+  for (const bad of ['14/1/1', '../karte.bin', 'constructor', '__proto__']) assert.equal((await fetch(`${base}/karte/${bad}`)).status, 404, bad)
+})

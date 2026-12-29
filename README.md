@@ -16,7 +16,7 @@ Das Spiel ist eigenständig. An Leitstelle-Live wird nichts geändert, siehe [do
 
 ## Auf dem eigenen Rechner spielen
 
-Für Windows, macOS und Linux, mit Updates per Klick: [docs/LOKAL.md](docs/LOKAL.md).
+Als App mit eigenem Fenster für Windows, macOS und Linux, ohne Internet spielbar, mit Updates per Klick: [docs/LOKAL.md](docs/LOKAL.md).
 
 ## Auf einen Server bringen
 
@@ -44,8 +44,8 @@ DATA_DIR=./var ADMIN_PASSWORD='mindestens-10-zeichen' npm run server -- create-a
 | --- | --- |
 | `npm run typecheck` und `npm test` | Server prüfen |
 | `npm --prefix web run build` | Oberfläche prüfen und bauen |
-| `./build-release.sh --lokal` | Alle Pakete nach `dist/` bauen |
-| `node lokal/pruefen.mjs dist` | Installation und Update auf diesem Rechner durchspielen |
+| `./build-release.sh --app` | Alle Pakete (braucht `nsis`) nach `dist/` bauen |
+| `node app/pruefen.mjs dist` | Installation und Updates der App durchspielen (vorher `npm ci` in `app/`) |
 
 | Ordner | Inhalt |
 | --- | --- |
@@ -53,7 +53,7 @@ DATA_DIR=./var ADMIN_PASSWORD='mindestens-10-zeichen' npm run server -- create-a
 | `web/` | Oberfläche und Verwaltung mit Vue und Leaflet |
 | `data/` | Märkte, Straßennetz, Grenze und Spielwerte |
 | `tools/karte/` | Erzeugt die Kartendaten neu |
-| `lokal/` | Installer, Start und Updates für den eigenen Rechner |
+| `app/` | App für den eigenen Rechner: Fenster, Installer und Updates |
 | `installer/` | Installer, Dienst, nginx-Vorlagen, Serverbefehl |
 
 ### Neue Version
@@ -63,6 +63,6 @@ Version in `VERSION` erhöhen, Abschnitt in `CHANGELOG.md` schreiben, nach `main
 ## Daten und Rechte
 
 - Märkte, Straßen, Grenze und Kartenbilder: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Lizenz ODbL, bezogen über OpenFreeMap. Straße und Ort der Märkte sind aus der Nachbarschaft abgeleitet und keine amtlichen Adressen.
-- Die Kartenbilder kommen von `tile.openstreetmap.org` und werden auf dem Server zwischengespeichert. Für viele Spieler ist ein eigener Kachelserver nötig, siehe die [Nutzungsregeln](https://operations.osmfoundation.org/policies/tiles/).
+- Die Karte liegt fertig im Spiel (`data/karte.bin`). `tools/karte/karte.mjs` baut sie aus Kacheln von OpenFreeMap neu.
 - Schriften Barlow und Saira Condensed: SIL Open Font License.
 - Namen von Handelsketten gehören ihren Inhabern. Das Spiel zeigt sie, wie sie in OpenStreetMap stehen, und verwendet keine Logos. Es besteht keine Verbindung zu den Unternehmen.

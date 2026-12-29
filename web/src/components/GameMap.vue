@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import L from 'leaflet'
+import { Karte, Orte } from '../karte'
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { act, catalog, distance, focusMap, phase, placing, selectedTruck, serverNow, state, STATUS, truckType, windowOpen, type Truck } from '../game'
 
@@ -83,10 +84,11 @@ onMounted(() => {
   map = L.map(box.value!, { preferCanvas: true, maxBounds: area.pad(.25), maxBoundsViscosity: 1, minZoom: 7, maxZoom: 18, zoomControl: false }).fitBounds(area)
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>')
   L.control.zoom({ position: 'bottomright' }).addTo(map)
-  L.tileLayer('/tiles/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' }).addTo(map)
+  new Karte({ tileSize: 512, maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' }).addTo(map)
   // Alles außerhalb von Sachsen tritt zurück.
   L.polygon([[[60, -10], [60, 35], [40, 35], [40, -10]], ring], { stroke: false, fillColor: '#131313', fillOpacity: .5, interactive: false }).addTo(map)
   L.polyline(ring, { color: '#e3121b', weight: 2, interactive: false }).addTo(map)
+  new Orte().addTo(map)
   for (const l of [dots, line, icons, cars]) l.addTo(map)
   map.on('zoomend', drawMarkets)
   map.on('click', async e => {

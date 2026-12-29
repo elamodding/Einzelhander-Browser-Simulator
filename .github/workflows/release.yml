@@ -20,7 +20,7 @@ jobs:
       && github.event.workflow_run.event == 'push'
       && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -38,7 +38,7 @@ jobs:
         with: { node-version: 22 }
       - name: Alle Pakete bauen
         if: steps.version.outputs.tag
-        run: ./build-release.sh --lokal && ./build-release.sh --skip-tests --arch arm64
+        run: sudo apt-get install -y -qq nsis && ./build-release.sh --app && ./build-release.sh --skip-tests --arch arm64
       - name: Release anlegen
         if: steps.version.outputs.tag
         env: { TAG: '${{ steps.version.outputs.tag }}' }

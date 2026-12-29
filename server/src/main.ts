@@ -1,3 +1,5 @@
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import * as admin from './admin.ts'
 import { checkName, checkPassword, createUser, endAllSessions, hashPassword } from './auth.ts'
@@ -7,7 +9,6 @@ import * as game from './game.ts'
 import { markets } from './geo.ts'
 import { server } from './http.ts'
 import { disconnectAll } from './live.ts'
-import { cleanTiles } from './tiles.ts'
 import * as updates from './updates.ts'
 
 const [command, name] = process.argv.slice(2)
@@ -33,12 +34,14 @@ try {
   else if (command) throw new Error(`Unbekannter Befehl: ${command}. Es gibt create-admin NAME, make-admin NAME, has-admin und backup.`)
   else {
     game.start()
-    const hourly = () => { try { game.cleanup(); admin.dailyBackup() } catch (e) { console.error('Aufräumen:', e) } void cleanTiles(); void updates.hourly().catch(e => console.error('Updates:', e)) }
+    // Bis 0.2.0 lagen hier zwischengespeicherte Kartenbilder.
+    rmSync(join(config.dataDir, 'kacheln'), { recursive: true, force: true })
+    const hourly = () => { try { game.cleanup(); admin.dailyBackup() } catch (e) { console.error('Aufräumen:', e) } void updates.hourly().catch(e => console.error('Updates:', e)) }
     hourly()
     setInterval(hourly, 3_600_000).unref()
     server.listen(config.port, config.host, () => console.log(`Einzelhandel-Live ${config.version} läuft auf http://${config.host}:${config.port} mit ${markets.size} Märkten`))
     const end = () => { game.stop(); disconnectAll(); server.close(() => { db.close(); process.exit(0) }); setTimeout(() => process.exit(0), 5000).unref(); server.closeIdleConnections() }
-    // Das Startprogramm auf dem eigenen Rechner. Unter Windows gibt es kein SIGTERM.
+    // Die App auf dem eigenen Rechner. Unter Windows gibt es kein SIGTERM.
     if (config.lokal) { process.on('message', (m: any) => { if (m?.ende) end() }); process.on('disconnect', end) }
     process.on('SIGTERM', end)
     process.on('SIGINT', end)

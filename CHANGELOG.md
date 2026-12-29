@@ -2,6 +2,10 @@
 
 ## 0.3.0
 
+- Das Spiel für den eigenen Rechner ist jetzt eine App mit eigenem Fenster, ohne Browser und ohne Startfenster. Für Windows gibt es ein normales Setup.
+- Die Karte von Sachsen steckt im Spiel, gespielt wird ganz ohne Internet. Auch der Server braucht keinen Kartendienst mehr.
+- Updates der App laden nur, was sich geändert hat, meist wenige Megabyte
+- Wer 0.2.0 auf dem eigenen Rechner hat, installiert die App einmal neu. Der Spielstand wird übernommen.
 - Neue Seite „Updates“ in der Verwaltung: Neuerungen ansehen und mit einem Klick einspielen, auch auf dem Server
 - Auf Wunsch kommen neue Versionen nachts von selbst
 - Spieler bekommen vor dem Neustart eine Durchsage, offene Seiten laden danach selbst neu

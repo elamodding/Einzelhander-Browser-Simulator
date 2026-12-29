@@ -27,7 +27,7 @@ on('GET', '/config', 'offen', () => ({
   version: config.version, game: config.leitstelleApi ? config.leitstelleUrl : null, gameUrl: config.leitstelleUrl, registration: content.einstellungen.registrierungOffen, maintenance: content.einstellungen.wartung ? content.einstellungen.wartungText : null,
   imprint: content.einstellungen.impressumUrl, privacy: content.einstellungen.datenschutzUrl, lokal: config.lokal ? { name: get('SELECT name FROM users ORDER BY seen_at DESC LIMIT 1')?.name ?? '' } : null, numbers: { markets: markets.size, players: get('SELECT count(*) AS n FROM users')!.n },
 }))
-on('GET', '/health', 'offen', () => ({ ok: get('SELECT 1 AS ok')!.ok === 1, version: config.version, lokal: config.lokal || undefined }))
+on('GET', '/health', 'offen', () => ({ ok: get('SELECT 1 AS ok')!.ok === 1, version: config.version }))
 const cookie = (c: Context, token: string, age: number) => c.res.setHeader('Set-Cookie', `${auth.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${config.baseUrl.startsWith('https:') ? '; Secure' : ''}`)
 const enter = async (c: Context, token: Promise<string>) => { cookie(c, await token, 30 * 86400); return {} }
 on('POST', '/auth/register', 'offen', c => enter(c, auth.register(c.body, c.ip)))
@@ -175,12 +175,12 @@ export const server = createServer(async (req, res) => {
   for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v)
   try {
     const url = new URL(req.url ?? '/', 'http://intern')
+    need(!config.lokal || req.headers['x-einzelhandel-app'] === config.lokal, 'Dieses Spiel läuft nur in der App.', 403)
     if (url.pathname.startsWith('/api/')) await api(req, res, url)
-    else if (url.pathname.startsWith('/tiles/')) {
-      const m = /^\/tiles\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.png$/.exec(url.pathname)
-      need(m && req.method === 'GET', 'Diese Kachel gibt es nicht.', 404)
-      const data = await tile(Number(m[1]), Number(m[2]), Number(m[3]))
-      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': data.length, 'Cache-Control': 'public, max-age=604800' }).end(data)
+    else if (url.pathname.startsWith('/karte/')) {
+      const data = req.method === 'GET' ? tile(url.pathname.slice(7)) : null
+      need(data, 'Diese Kachel gibt es nicht.', 404)
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Content-Length': data.length, 'Cache-Control': 'public, max-age=86400' }).end(data)
     } else files(req, res, url)
   } catch (e) {
     if (res.headersSent) { res.destroy(); return }
