@@ -36,15 +36,15 @@ einzelhandel-live restart
 api() { # über nginx, wie ein Browser hinter einem Proxy
   local data=()
   [[ $1 == GET ]] || data=(-d "${3:-{\}}")
-  curl -sS --noproxy '*' -b "$W/jar" -c "$W/jar" -X "$1" -H 'Host: einzelhandel.leitstelle-live.de' -H 'Origin: https://einzelhandel.leitstelle-live.de' -H 'X-Einzelhandel: 1' -H 'Content-Type: application/json' "${data[@]}" "http://127.0.0.1:8096/api/v1$2"
+  curl -sS --noproxy '*' -D "$W/kopf" -H "Cookie: $(cat "$W/cookie" 2> /dev/null || true)" -X "$1" -H 'Host: einzelhandel.leitstelle-live.de' -H 'Origin: https://einzelhandel.leitstelle-live.de' -H 'X-Einzelhandel: 1' -H 'Content-Type: application/json' "${data[@]}" "http://127.0.0.1:8096/api/v1$2"
 }
 until_has() { # Was, Pfad, erwarteter Text
   for _ in {1..90}; do if api GET "$2" 2> /dev/null | grep -qF "$3"; then echo "ok  $1"; return; fi; sleep 1; done
   api GET "$2" >&2 || true
   fail "$1"
 }
-# Das Sitzungscookie ist „Secure“, curl schickt es über http nur an localhost nicht mit. Deshalb von Hand.
-login() { api POST /auth/login '{"name":"Boss","password":"test-passwort-1"}' > /dev/null; sed -i 's/\tTRUE\t\([0-9]*\)\tEHSESSION/\tFALSE\t\1\tEHSESSION/' "$W/jar"; }
+# Das Sitzungscookie ist „Secure“, das legt curl über http nicht ab. Deshalb von Hand.
+login() { api POST /auth/login '{"name":"Boss","password":"test-passwort-1"}' > /dev/null; sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\);.*/\1/p' "$W/kopf" > "$W/cookie"; [[ -s $W/cookie ]] || fail "Die Anmeldung geht nicht"; }
 login
 until_has "Installiert, nginx und Anmeldung gehen" /admin/updates "\"art\":\"server\",\"version\":\"$VERSION\""
 
